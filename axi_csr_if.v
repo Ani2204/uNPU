@@ -92,13 +92,13 @@ module axi_csr_if #(
     reg [DATA_WIDTH/8-1:0]  wstrb_reg;
     reg write_fire_r;
 
-    // AW channel
+    // AW channel (stall when a write response is pending to avoid dropping it)
     always @(posedge clk) begin
         if (!resetn) begin
             awready <= 1'b0; aw_pending <= 1'b0; awaddr_reg <= {ADDR_WIDTH{1'b0}};
         end else begin
             awready <= 1'b0;
-            if (!aw_pending && awvalid) begin
+            if (!aw_pending && awvalid && !resp_pending) begin
                 awaddr_reg <= awaddr;
                 aw_pending <= 1'b1;
                 awready <= 1'b1;
@@ -106,13 +106,13 @@ module axi_csr_if #(
         end
     end
 
-    // W channel
+    // W channel (stall when a write response is pending to avoid dropping it)
     always @(posedge clk) begin
         if (!resetn) begin
             wready <= 1'b0; w_pending <= 1'b0; wdata_reg <= {DATA_WIDTH{1'b0}}; wstrb_reg <= {DATA_WIDTH/8{1'b0}};
         end else begin
             wready <= 1'b0;
-            if (!w_pending && wvalid) begin
+            if (!w_pending && wvalid && !resp_pending) begin
                 wdata_reg <= wdata;
                 wstrb_reg <= wstrb;
                 w_pending <= 1'b1;
